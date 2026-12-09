@@ -10,6 +10,18 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
+    <script>
+/* 선생님 잠금: 잠겨 있는 동안 키보드 입력을 게임보다 먼저 막아요 */
+(function(){
+  var isT = new URLSearchParams(location.search).has('teacher');
+  window.__gateLocked = !isT;
+  ['keydown','keyup','keypress'].forEach(function(t){
+    window.addEventListener(t, function(e){
+      if(window.__gateLocked && !(e.target && e.target.closest && e.target.closest('#gate-teacher'))){ e.stopImmediatePropagation(); e.preventDefault(); }
+    }, true);
+  });
+})();
+</script>
     <script type="module" crossorigin>var Zy=Object.defineProperty;var Jy=(f,m,g)=>m in f?Zy(f,m,{enumerable:!0,configurable:!0,writable:!0,value:g}):f[m]=g;var Bl=(f,m,g)=>Jy(f,typeof m!="symbol"?m+"":m,g);(function(){const m=document.createElement("link").relList;if(m&&m.supports&&m.supports("modulepreload"))return;for(const M of document.querySelectorAll('link[rel="modulepreload"]'))o(M);new MutationObserver(M=>{for(const U of M)if(U.type==="childList")for(const Y of U.addedNodes)Y.tagName==="LINK"&&Y.rel==="modulepreload"&&o(Y)}).observe(document,{childList:!0,subtree:!0});function g(M){const U={};return M.integrity&&(U.integrity=M.integrity),M.referrerPolicy&&(U.referrerPolicy=M.referrerPolicy),M.crossOrigin==="use-credentials"?U.credentials="include":M.crossOrigin==="anonymous"?U.credentials="omit":U.credentials="same-origin",U}function o(M){if(M.ep)return;M.ep=!0;const U=g(M);fetch(M.href,U)}})();function $y(f){return f&&f.__esModule&&Object.prototype.hasOwnProperty.call(f,"default")?f.default:f}var Wf={exports:{}},Gu={};/**
  * @license React
  * react-jsx-runtime.production.js
@@ -253,5 +265,164 @@ Error generating stack: `+a.message+`
   </head>
   <body class="bg-[#150a1e] text-white antialiased selection:bg-pink-500/40 selection:text-white overflow-x-hidden">
     <div id="root"></div>
+  <!-- ================================================================
+     🔒 선생님 잠금 (Firebase)
+     · 학생 주소:   https://phk6601-ship-it.github.io/popup/
+     · 선생님 주소: https://phk6601-ship-it.github.io/popup/?teacher
+     · 반마다 따로 쓰려면 주소 뒤에 ?room=6-3 처럼 붙이세요 (선생님도 같은 room).
+     · 비밀번호는 이 파일에 없어요. Firebase 데이터베이스 '규칙'에만 들어 있어요.
+     ================================================================ -->
+<style>
+#gate{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;
+  background:radial-gradient(ellipse at 20% 0%,#4a1670 0%,transparent 55%),radial-gradient(ellipse at 90% 100%,#13396b 0%,transparent 50%),#150a1e;color:#fff;
+  font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#gate.hide{display:none}
+#gate .gi{font-size:96px;line-height:1;filter:drop-shadow(0 0 24px rgba(255,92,154,.5))}
+#gate.wait .gi{animation:gatePulse 1.4s ease-in-out infinite}
+@keyframes gatePulse{50%{transform:scale(.9);opacity:.6}}
+#gate h2{font-size:clamp(26px,5vw,40px);font-weight:900;margin:0}
+#gate p{font-size:clamp(16px,2.6vw,20px);opacity:.8;margin:0;max-width:640px;word-break:keep-all;line-height:1.5}
+#gate small{font-size:15px;opacity:.55}
+#gate-teacher{position:fixed;top:12px;right:12px;z-index:2147483647;width:290px;background:rgba(18,10,36,.95);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:14px;color:#fff;
+  font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.5);font-size:14px}
+#gate-teacher.mini{width:auto;padding:8px 10px}
+#gate-teacher.mini .gt-body{display:none}
+#gate-teacher .gt-head{display:flex;align-items:center;gap:8px}
+#gate-teacher .gt-st{flex:1;font-weight:900;font-size:15px}
+#gate-teacher button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:10px;padding:8px 12px;background:rgba(255,255,255,.14);font-weight:800}
+#gate-teacher .gt-big{width:100%;padding:16px;font-size:20px;margin-top:10px;border-radius:14px}
+#gate-teacher .gt-big.on{background:linear-gradient(90deg,#ff5c9a,#ff8a5c)}
+#gate-teacher .gt-big.off{background:linear-gradient(90deg,#2fd17a,#41d8ff);color:#06221a}
+#gate-teacher .gt-big:disabled{opacity:.4;cursor:default}
+#gate-teacher input{width:100%;margin-top:10px;padding:11px 12px;border-radius:10px;border:1.5px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;font:inherit;font-size:16px;outline:none}
+#gate-teacher .gt-msg{margin-top:8px;font-size:13px;line-height:1.45;opacity:.85;word-break:keep-all}
+#gate-teacher .gt-msg.err{color:#ff9cb4;opacity:1}
+#gate-teacher .gt-row{display:flex;gap:6px;margin-top:10px}
+#gate-teacher .gt-row button{flex:1;font-size:13px}
+#gate-teacher img{display:block;width:100%;margin-top:10px;border-radius:10px;background:#fff;padding:8px}
+</style>
+<div id="gate" class="wait"><div class="gi">🔒</div><h2 id="gate-t">교실에 연결하고 있어요</h2><p id="gate-p">잠깐만 기다려 주세요.</p><small id="gate-n"></small></div>
+<script type="module">
+const LOCK = {
+  firebase: {
+    apiKey: "AIzaSyAerNJ6VtC5GaVVEXhUtqKg4jviyHmK_qg",
+    authDomain: "rushhour-classroom.firebaseapp.com",
+    databaseURL: "https://rushhour-classroom-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "rushhour-classroom",
+    storageBucket: "rushhour-classroom.firebasestorage.app",
+    messagingSenderId: "81077293988",
+    appId: "1:81077293988:web:066fae83d405fd71632731"
+  },
+  room: "gangbuk"
+};
+const $ = id => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const IS_T = qs.has('teacher');
+const ROOM = ((qs.get('room') || LOCK.room) + '').replace(/[.#$\[\]\/\s]/g, '') || 'gangbuk';
+const live = {loaded:false, connected:false, open:false, error:'', busy:false};
+let setOpen = null;
+
+/* 잠겨 있을 때 노래·영상 멈추기 */
+function stopMedia(){
+  document.querySelectorAll('iframe').forEach(f => {
+    if(/youtube/.test(f.src || '')){ try{ f.contentWindow.postMessage(JSON.stringify({event:'command', func:'pauseVideo', args:[]}), '*'); }catch(e){} }
+  });
+  document.querySelectorAll('audio,video').forEach(m => { try{ m.pause(); }catch(e){} });
+}
+setInterval(() => { if(window.__gateLocked) stopMedia(); }, 700);
+
+function renderStudent(){
+  const st = live.error ? 'error' : !live.loaded ? 'checking' : !live.connected ? 'offline' : live.open ? 'open' : 'closed';
+  const txt = {
+    checking:['교실에 연결하고 있어요', '잠깐만 기다려 주세요.', ''],
+    offline:['인터넷 연결을 확인하고 있어요', '연결될 때까지 게임을 잠시 멈춰요.', '다시 연결되면 자동으로 이어져요'],
+    closed:['선생님이 게임을 잠갔어요', '선생님이 열어 주면 바로 시작할 수 있어요.', '지금은 선생님 말씀에 귀 기울여요 👂'],
+    error:['교실에 연결할 수 없어요', live.error, '선생님께 알려 주세요'],
+    open:['', '', '']
+  }[st];
+  const locked = st !== 'open';
+  if(locked && !window.__gateLocked) stopMedia();
+  window.__gateLocked = locked;
+  $('gate').classList.toggle('hide', !locked);
+  $('gate').classList.toggle('wait', st === 'checking' || st === 'offline');
+  $('gate-t').textContent = txt[0]; $('gate-p').textContent = txt[1]; $('gate-n').textContent = txt[2];
+}
+
+/* ---------- 선생님 패널 ---------- */
+const PIN_KEY = 'rg_pin_' + ROOM;
+const getPin = () => { try{ return localStorage.getItem(PIN_KEY) || ''; }catch(e){ return ''; } };
+const putPin = v => { try{ v ? localStorage.setItem(PIN_KEY, v) : localStorage.removeItem(PIN_KEY); }catch(e){} };
+let tMsg = '', tErr = false, showQR = false;
+function studentLink(){ const base = location.origin + location.pathname; return ROOM === LOCK.room ? base : base + '?room=' + encodeURIComponent(ROOM); }
+function buildTeacher(){
+  const box = document.createElement('div'); box.id = 'gate-teacher';
+  box.innerHTML = `<div class="gt-head"><span class="gt-st" id="gt-st">연결 중…</span><button id="gt-min" title="접기">—</button></div>
+    <div class="gt-body">
+      <div id="gt-pinbox"><input id="gt-pin" type="password" inputmode="numeric" placeholder="선생님 비밀번호" autocomplete="off"></div>
+      <button class="gt-big" id="gt-btn" disabled>…</button>
+      <div class="gt-msg" id="gt-msg"></div>
+      <div class="gt-row"><button id="gt-copy">학생 링크 복사</button><button id="gt-qrb">QR 보기</button><button id="gt-out">비번 지우기</button></div>
+      <img id="gt-qr" alt="" style="display:none">
+    </div>`;
+  document.body.appendChild(box);
+  $('gt-min').onclick = () => { box.classList.toggle('mini'); $('gt-min').textContent = box.classList.contains('mini') ? '+' : '—'; };
+  $('gt-btn').onclick = toggle;
+  $('gt-pin').addEventListener('keydown', e => { if(e.key === 'Enter') toggle(); });
+  $('gt-copy').onclick = async () => { try{ await navigator.clipboard.writeText(studentLink()); tMsg = '학생 링크를 복사했어요 ✓'; tErr = false; }catch(e){ tMsg = studentLink(); tErr = false; } renderTeacher(); };
+  $('gt-qrb').onclick = () => { showQR = !showQR; renderTeacher(); };
+  $('gt-out').onclick = () => { putPin(''); tMsg = '저장된 비밀번호를 지웠어요.'; tErr = false; renderTeacher(); };
+}
+async function toggle(){
+  if(!setOpen || live.busy) return;
+  const pinIn = $('gt-pin').value.trim();
+  const pin = pinIn || getPin();
+  if(!pin){ tMsg = '비밀번호를 먼저 입력해 주세요.'; tErr = true; renderTeacher(); $('gt-pin').focus(); return; }
+  live.busy = true; renderTeacher();
+  try{
+    await setOpen(!live.open, pin);
+    putPin(pin); $('gt-pin').value = '';
+    tMsg = live.open ? '학생 게임을 열었어요 🟢' : '학생 게임을 잠갔어요 🔒'; tErr = false;
+  }catch(e){
+    if(/permission/i.test(e.message || e.code || '')){ putPin(''); tMsg = '비밀번호가 틀렸어요.'; }
+    else tMsg = '바꾸지 못했어요: ' + (e.message || e);
+    tErr = true;
+  }
+  live.busy = false; renderTeacher();
+}
+function renderTeacher(){
+  const ok = live.loaded && live.connected && !live.error;
+  $('gt-st').textContent = live.error ? '🚫 연결 오류' : !ok ? '📡 연결 중…' : live.open ? '🟢 학생 게임 열림' : '🔒 학생 게임 잠김';
+  $('gt-pinbox').style.display = getPin() ? 'none' : '';
+  const b = $('gt-btn');
+  b.disabled = !ok || live.busy;
+  b.className = 'gt-big ' + (live.open ? 'on' : 'off');
+  b.textContent = live.busy ? '바꾸는 중…' : live.open ? '■ 게임 끄기 (잠그기)' : '▶ 게임 켜기 (열기)';
+  const m = $('gt-msg'); m.textContent = live.error || tMsg; m.className = 'gt-msg' + (live.error || tErr ? ' err' : '');
+  const q = $('gt-qr'); q.style.display = showQR ? 'block' : 'none';
+  if(showQR && !q.src) q.src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=' + encodeURIComponent(studentLink());
+  $('gt-qrb').textContent = showQR ? 'QR 닫기' : 'QR 보기';
+}
+function render(){ IS_T ? renderTeacher() : renderStudent(); }
+
+/* ---------- Firebase 연결 ---------- */
+async function connect(){
+  try{
+    const V = '10.12.2';
+    const appMod = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+    const dbMod = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
+    const app = appMod.initializeApp(LOCK.firebase, 'rhythm-gate');
+    const db = dbMod.getDatabase(app);
+    const roomRef = dbMod.ref(db, 'rhythm/' + ROOM);
+    dbMod.onValue(dbMod.ref(db, '.info/connected'), s => { live.connected = s.val() === true; render(); });
+    dbMod.onValue(dbMod.ref(db, 'rhythm/' + ROOM + '/open'), s => { live.open = s.val() === true; live.loaded = true; live.error = ''; render(); },
+      err => { live.error = 'Firebase 규칙에 rhythm 읽기 허용이 없어요. (' + err.message + ')'; render(); });
+    setOpen = (open, pin) => dbMod.set(roomRef, {open, openedAt: dbMod.serverTimestamp(), k: pin});
+  }catch(e){ live.error = 'Firebase에 연결하지 못했어요: ' + e.message; render(); }
+}
+if(IS_T){ $('gate').classList.add('hide'); buildTeacher(); }
+render();
+connect();
+</script>
+
   </body>
 </html>
