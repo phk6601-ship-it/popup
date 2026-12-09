@@ -284,7 +284,14 @@ Error generating stack: `+a.message+`
 #gate small{font-size:15px;opacity:.55}
 #gate-teacher{position:fixed;top:12px;right:12px;z-index:2147483647;width:290px;background:rgba(18,10,36,.95);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:14px;color:#fff;
   font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.5);font-size:14px}
-#gate-teacher.mini{width:auto;padding:8px 10px}
+#gate-teacher.mini{width:auto;padding:6px;top:50%;right:auto;left:8px;transform:translateY(-50%);border-radius:16px}
+#gate-teacher.mini .gt-head{flex-direction:column;gap:6px}
+#gate-teacher.mini .gt-st{display:none}
+#gate-teacher .gt-mtog{display:none;width:52px;height:52px;padding:0;font-size:12px;line-height:1.15;border-radius:12px}
+#gate-teacher .gt-mtog.on{background:linear-gradient(135deg,#ff5c9a,#ff8a5c)}
+#gate-teacher .gt-mtog.off{background:linear-gradient(135deg,#2fd17a,#41d8ff);color:#06221a}
+#gate-teacher.mini .gt-mtog{display:block}
+#gate-teacher.mini #gt-min{width:52px;padding:4px 0;font-size:13px}
 #gate-teacher.mini .gt-body{display:none}
 #gate-teacher .gt-head{display:flex;align-items:center;gap:8px}
 #gate-teacher .gt-st{flex:1;font-weight:900;font-size:15px}
@@ -352,7 +359,7 @@ let tMsg = '', tErr = false, showQR = false;
 function studentLink(){ const base = location.origin + location.pathname; return ROOM === LOCK.room ? base : base + '?room=' + encodeURIComponent(ROOM); }
 function buildTeacher(){
   const box = document.createElement('div'); box.id = 'gate-teacher';
-  box.innerHTML = `<div class="gt-head"><span class="gt-st" id="gt-st">연결 중…</span><button id="gt-min" title="접기">—</button></div>
+  box.innerHTML = `<div class="gt-head"><span class="gt-st" id="gt-st">연결 중…</span><button class="gt-mtog" id="gt-mtog">…</button><button id="gt-min" title="접기/펴기">—</button></div>
     <div class="gt-body">
       <button class="gt-big" id="gt-btn" disabled>…</button>
       <div class="gt-msg" id="gt-msg"></div>
@@ -360,7 +367,11 @@ function buildTeacher(){
       <img id="gt-qr" alt="" style="display:none">
     </div>`;
   document.body.appendChild(box);
-  $('gt-min').onclick = () => { box.classList.toggle('mini'); $('gt-min').textContent = box.classList.contains('mini') ? '+' : '—'; };
+  const setMini = on => { box.classList.toggle('mini', on); $('gt-min').textContent = on ? '+' : '—'; try{ localStorage.setItem('rg_tmini', on ? '1' : '0'); }catch(e){} };
+  $('gt-min').onclick = () => setMini(!box.classList.contains('mini'));
+  $('gt-mtog').onclick = toggle;
+  let saved = null; try{ saved = localStorage.getItem('rg_tmini'); }catch(e){}
+  setMini(saved ? saved === '1' : innerWidth < 1200);
   $('gt-btn').onclick = toggle;
   $('gt-copy').onclick = async () => { try{ await navigator.clipboard.writeText(studentLink()); tMsg = '학생 링크를 복사했어요 ✓'; tErr = false; }catch(e){ tMsg = studentLink(); tErr = false; } renderTeacher(); };
   $('gt-qrb').onclick = () => { showQR = !showQR; renderTeacher(); };
@@ -385,6 +396,7 @@ function renderTeacher(){
   b.disabled = !ok || live.busy;
   b.className = 'gt-big ' + (live.open ? 'on' : 'off');
   b.textContent = live.busy ? '바꾸는 중…' : live.open ? '■ 게임 끄기 (잠그기)' : '▶ 게임 켜기 (열기)';
+  const mb = $('gt-mtog'); mb.disabled = b.disabled; mb.innerHTML = live.busy ? '…' : live.open ? '🟢<br>끄기' : '🔒<br>켜기'; mb.className = 'gt-mtog ' + (live.open ? 'on' : 'off'); mb.title = live.open ? '학생 게임 열림 — 눌러서 잠그기' : '학생 게임 잠김 — 눌러서 열기';
   const m = $('gt-msg'); m.textContent = live.error || tMsg; m.className = 'gt-msg' + (live.error || tErr ? ' err' : '');
   const q = $('gt-qr'); q.style.display = showQR ? 'block' : 'none';
   if(showQR && !q.src) q.src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=' + encodeURIComponent(studentLink());
@@ -411,6 +423,8 @@ if(IS_T){ $('gate').classList.add('hide'); buildTeacher(); }
 render();
 connect();
 </script>
+
+
 
   </body>
 </html>
