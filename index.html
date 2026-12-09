@@ -270,7 +270,6 @@ Error generating stack: `+a.message+`
      · 학생 주소:   https://phk6601-ship-it.github.io/popup/
      · 선생님 주소: https://phk6601-ship-it.github.io/popup/?teacher
      · 반마다 따로 쓰려면 주소 뒤에 ?room=6-3 처럼 붙이세요 (선생님도 같은 room).
-     · 비밀번호는 이 파일에 없어요. Firebase 데이터베이스 '규칙'에만 들어 있어요.
      ================================================================ -->
 <style>
 #gate{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;
@@ -349,41 +348,31 @@ function renderStudent(){
 }
 
 /* ---------- 선생님 패널 ---------- */
-const PIN_KEY = 'rg_pin_' + ROOM;
-const getPin = () => { try{ return localStorage.getItem(PIN_KEY) || ''; }catch(e){ return ''; } };
-const putPin = v => { try{ v ? localStorage.setItem(PIN_KEY, v) : localStorage.removeItem(PIN_KEY); }catch(e){} };
 let tMsg = '', tErr = false, showQR = false;
 function studentLink(){ const base = location.origin + location.pathname; return ROOM === LOCK.room ? base : base + '?room=' + encodeURIComponent(ROOM); }
 function buildTeacher(){
   const box = document.createElement('div'); box.id = 'gate-teacher';
   box.innerHTML = `<div class="gt-head"><span class="gt-st" id="gt-st">연결 중…</span><button id="gt-min" title="접기">—</button></div>
     <div class="gt-body">
-      <div id="gt-pinbox"><input id="gt-pin" type="password" inputmode="numeric" placeholder="선생님 비밀번호" autocomplete="off"></div>
       <button class="gt-big" id="gt-btn" disabled>…</button>
       <div class="gt-msg" id="gt-msg"></div>
-      <div class="gt-row"><button id="gt-copy">학생 링크 복사</button><button id="gt-qrb">QR 보기</button><button id="gt-out">비번 지우기</button></div>
+      <div class="gt-row"><button id="gt-copy">학생 링크 복사</button><button id="gt-qrb">QR 보기</button></div>
       <img id="gt-qr" alt="" style="display:none">
     </div>`;
   document.body.appendChild(box);
   $('gt-min').onclick = () => { box.classList.toggle('mini'); $('gt-min').textContent = box.classList.contains('mini') ? '+' : '—'; };
   $('gt-btn').onclick = toggle;
-  $('gt-pin').addEventListener('keydown', e => { if(e.key === 'Enter') toggle(); });
   $('gt-copy').onclick = async () => { try{ await navigator.clipboard.writeText(studentLink()); tMsg = '학생 링크를 복사했어요 ✓'; tErr = false; }catch(e){ tMsg = studentLink(); tErr = false; } renderTeacher(); };
   $('gt-qrb').onclick = () => { showQR = !showQR; renderTeacher(); };
-  $('gt-out').onclick = () => { putPin(''); tMsg = '저장된 비밀번호를 지웠어요.'; tErr = false; renderTeacher(); };
 }
 async function toggle(){
   if(!setOpen || live.busy) return;
-  const pinIn = $('gt-pin').value.trim();
-  const pin = pinIn || getPin();
-  if(!pin){ tMsg = '비밀번호를 먼저 입력해 주세요.'; tErr = true; renderTeacher(); $('gt-pin').focus(); return; }
   live.busy = true; renderTeacher();
   try{
-    await setOpen(!live.open, pin);
-    putPin(pin); $('gt-pin').value = '';
+    await setOpen(!live.open);
     tMsg = live.open ? '학생 게임을 열었어요 🟢' : '학생 게임을 잠갔어요 🔒'; tErr = false;
   }catch(e){
-    if(/permission/i.test(e.message || e.code || '')){ putPin(''); tMsg = '비밀번호가 틀렸어요.'; }
+    if(/permission/i.test(e.message || e.code || '')) tMsg = 'Firebase 규칙에 rhythm 쓰기 허용이 없어요.';
     else tMsg = '바꾸지 못했어요: ' + (e.message || e);
     tErr = true;
   }
@@ -392,7 +381,6 @@ async function toggle(){
 function renderTeacher(){
   const ok = live.loaded && live.connected && !live.error;
   $('gt-st').textContent = live.error ? '🚫 연결 오류' : !ok ? '📡 연결 중…' : live.open ? '🟢 학생 게임 열림' : '🔒 학생 게임 잠김';
-  $('gt-pinbox').style.display = getPin() ? 'none' : '';
   const b = $('gt-btn');
   b.disabled = !ok || live.busy;
   b.className = 'gt-big ' + (live.open ? 'on' : 'off');
@@ -416,7 +404,7 @@ async function connect(){
     dbMod.onValue(dbMod.ref(db, '.info/connected'), s => { live.connected = s.val() === true; render(); });
     dbMod.onValue(dbMod.ref(db, 'rhythm/' + ROOM + '/open'), s => { live.open = s.val() === true; live.loaded = true; live.error = ''; render(); },
       err => { live.error = 'Firebase 규칙에 rhythm 읽기 허용이 없어요. (' + err.message + ')'; render(); });
-    setOpen = (open, pin) => dbMod.set(roomRef, {open, openedAt: dbMod.serverTimestamp(), k: pin});
+    setOpen = open => dbMod.set(roomRef, {open, openedAt: dbMod.serverTimestamp()});
   }catch(e){ live.error = 'Firebase에 연결하지 못했어요: ' + e.message; render(); }
 }
 if(IS_T){ $('gate').classList.add('hide'); buildTeacher(); }
